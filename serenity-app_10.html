@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serenity — Your Wellness Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --cream:#FAF7F2;--warm:#F0E8DC;--sage:#7A9E7E;--deep:#1A2B2A;
+    --gold:#C9A84C;--blush:#E8C4B8;--text:#2C3E35;--muted:#6B7B74;
+    --card:rgba(255,255,255,0.85);--radius:20px;
+  }
+  html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);overflow:hidden}
+
+  .page{display:none;width:100%;height:100vh;position:absolute;top:0;left:0;transition:opacity 0.8s ease, transform 0.8s ease}
+  .page.active{display:flex;opacity:1;transform:scale(1)}
+  .page.exit{opacity:0;transform:scale(1.04);pointer-events:none}
+
+  /* transition overlay */
+  #transOverlay{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at center,#0d1f1a 0%,#000 100%);opacity:0;pointer-events:none;transition:opacity 0.5s ease}
+  #transOverlay.flash{opacity:1;pointer-events:all}
+
+  /* ── LOGIN PAGE ── */
+  #loginPage{
+    background:#000;
+    align-items:center;justify-content:center;flex-direction:column;overflow:hidden;
+  }
+  #fantasyCanvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+  /* Sleepy CSS Eyes */
+  .eyes-pair{display:flex;gap:60px;justify-content:center;align-items:center;margin-bottom:36px;position:relative;z-index:2}
+  .eye{width:180px;height:80px;background-color:#f0ead6;border-radius:50% 50% 40% 40%;position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;box-shadow:0 0 30px rgba(180,190,150,0.4);border:2px solid #1a1a1a;transition:transform 0.07s ease}
+  .iris{width:70px;height:70px;background:radial-gradient(circle,#000 20%,#1a4d2e 30%,#2d5a27 100%);border-radius:50%;border:1px solid #000;position:relative;z-index:1}
+  .eye::before{content:'';position:absolute;top:-10%;left:0;width:100%;height:60%;background-color:#0a140f;border-bottom:2px solid #1a1a1a;z-index:2}
+
+  .login-card{
+    position:relative;z-index:10;background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.15);
+    border-radius:28px;padding:40px 44px;width:420px;margin-top:0;
+    box-shadow:0 32px 64px rgba(0,0,0,0.3)
+  }
+  .login-logo{text-align:center;margin-bottom:28px}
+  .login-logo h1{font-family:'Playfair Display',serif;color:#FAF7F2;font-size:32px;letter-spacing:1px}
+  .login-logo p{color:rgba(250,247,242,0.5);font-size:13px;margin-top:4px;letter-spacing:2px;text-transform:uppercase}
+
+  .tab-row{display:flex;background:rgba(0,0,0,0.2);border-radius:12px;padding:4px;margin-bottom:24px}
+  .tab-btn{flex:1;padding:8px;border:none;background:transparent;color:rgba(250,247,242,0.5);border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;transition:all 0.2s}
+  .tab-btn.active{background:rgba(255,255,255,0.12);color:#FAF7F2;font-weight:500}
+
+  .auth-form{display:none}
+  .auth-form.active{display:block}
+
+  .inp-wrap{margin-bottom:16px}
+  .inp-wrap label{display:block;font-size:12px;color:rgba(250,247,242,0.6);margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase}
+  .inp-wrap input{
+    width:100%;padding:12px 16px;background:rgba(255,255,255,0.07);
+    border:1px solid rgba(255,255,255,0.12);border-radius:12px;
+    color:#FAF7F2;font-family:'DM Sans',sans-serif;font-size:15px;outline:none;
+    transition:border-color 0.2s
+  }
+  .inp-wrap input:focus{border-color:rgba(201,168,76,0.5)}
+  .inp-wrap input::placeholder{color:rgba(250,247,242,0.25)}
+
+  .btn-primary{
+    width:100%;padding:14px;background:linear-gradient(135deg,#C9A84C,#B8892A);
+    border:none;border-radius:14px;color:#1A2B2A;font-family:'DM Sans',sans-serif;
+    font-size:15px;font-weight:500;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;
+    letter-spacing:0.5px;margin-bottom:12px
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(201,168,76,0.35)}
+  .btn-primary:active{transform:translateY(0)}
+
+  .btn-google{
+    width:100%;padding:12px;background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);border-radius:14px;
+    color:#FAF7F2;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;
+    transition:background 0.2s;display:flex;align-items:center;justify-content:center;gap:10px
+  }
+  .btn-google:hover{background:rgba(255,255,255,0.14)}
+
+  .divider{display:flex;align-items:center;gap:12px;margin:14px 0;color:rgba(250,247,242,0.25);font-size:12px}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.1)}
+
+  .forgot-link{text-align:center;margin-top:12px;font-size:13px;color:rgba(250,247,242,0.4);cursor:pointer;transition:color 0.2s}
+  .forgot-link:hover{color:#C9A84C}
+
+  /* ── CHANGE PASSWORD MODAL ── */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;
+    align-items:center;justify-content:center
+  }
+  .modal-overlay.open{display:flex}
+  .modal-box{
+    background:#1A2B2A;border:1px solid rgba(201,168,76,0.3);border-radius:24px;
+    padding:36px;width:380px;
+  }
+  .modal-box h3{font-family:'Playfair Display',serif;color:#FAF7F2;font-size:22px;margin-bottom:6px}
+  .modal-box p{color:rgba(250,247,242,0.5);font-size:13px;margin-bottom:24px}
+  .modal-close{float:right;background:none;border:none;color:rgba(250,247,242,0.4);font-size:22px;cursor:pointer;line-height:1;margin-top:-4px}
+
+  /* ── MAIN APP ── */
+  #appPage{display:none;flex-direction:row;height:100vh}
+  #appPage.active{display:flex}
+
+  .sidebar{
+    width:72px;background:#1A2B2A;display:flex;flex-direction:column;
+    align-items:center;padding:20px 0;gap:8px;z-index:10;
+  }
+  .sidebar-logo{font-family:'Playfair Display',serif;color:#C9A84C;font-size:20px;margin-bottom:16px}
+  .nav-item{
+    width:48px;height:48px;border-radius:14px;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;color:rgba(250,247,242,0.35);
+    font-size:22px;transition:all 0.2s;border:none;background:transparent;position:relative
+  }
+  .nav-item:hover{background:rgba(255,255,255,0.08);color:rgba(250,247,242,0.7)}
+  .nav-item.active{background:rgba(201,168,76,0.15);color:#C9A84C}
+  .nav-item .nav-tip{
+    position:absolute;left:60px;background:#1A2B2A;color:#FAF7F2;
+    font-size:12px;padding:4px 10px;border-radius:8px;white-space:nowrap;
+    opacity:0;pointer-events:none;transition:opacity 0.2s;border:1px solid rgba(255,255,255,0.1)
+  }
+  .nav-item:hover .nav-tip{opacity:1}
+  .sidebar-logout{margin-top:auto;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(250,247,242,0.25);font-size:20px;transition:all 0.2s}
+  .sidebar-logout:hover{color:#E8C4B8;background:rgba(232,196,184,0.1)}
+
+  .main-content{flex:1;overflow:hidden;position:relative}
+  .section{display:none;height:100%;overflow-y:auto;padding:32px}
+  .section.active{display:block}
+
+  /* ── HOME ── */
+  .greeting-bar{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px}
+  .greeting-bar h2{font-family:'Playfair Display',serif;font-size:30px;color:var(--deep)}
+  .greeting-bar p{color:var(--muted);font-size:14px;margin-top:4px}
+  .day-badge{background:var(--deep);color:#C9A84C;padding:8px 16px;border-radius:50px;font-size:13px;font-weight:500}
+
+  .cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+  .widget-card{
+    background:white;border-radius:var(--radius);padding:24px;
+    border:1px solid rgba(0,0,0,0.06);cursor:pointer;transition:transform 0.2s,box-shadow 0.2s
+  }
+  .widget-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,0.09)}
+  .card-icon{font-size:32px;margin-bottom:12px}
+  .card-title{font-family:'Playfair Display',serif;font-size:18px;margin-bottom:6px;color:var(--deep)}
+  .card-sub{font-size:13px;color:var(--muted);line-height:1.5}
+  .card-cta{margin-top:16px;font-size:13px;font-weight:500;color:var(--sage);cursor:pointer}
+
+  .quote-card{
+    background:linear-gradient(135deg,var(--deep),#2C4A3E);
+    border-radius:var(--radius);padding:28px;margin-bottom:20px;
+  }
+  .quote-card blockquote{font-family:'Playfair Display',serif;font-style:italic;color:#FAF7F2;font-size:18px;line-height:1.6;margin-bottom:12px}
+  .quote-card cite{font-size:13px;color:rgba(250,247,242,0.5)}
+
+  /* ── MOOD ── */
+  .mood-title{font-family:'Playfair Display',serif;font-size:26px;margin-bottom:6px;color:var(--deep)}
+  .mood-sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+  .mood-row{display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap}
+  .mood-btn{
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:14px 18px;border-radius:16px;border:2px solid transparent;
+    cursor:pointer;background:white;transition:all 0.2s;
+    box-shadow:0 2px 8px rgba(0,0,0,0.07)
+  }
+  .mood-btn:hover{transform:scale(1.05)}
+  .mood-btn.selected{border-color:var(--sage);background:rgba(122,158,126,0.08)}
+  .mood-emoji{font-size:32px}
+  .mood-label{font-size:12px;color:var(--muted);font-weight:500}
+  .mood-log{background:white;border-radius:var(--radius);padding:24px;border:1px solid rgba(0,0,0,0.06)}
+  .mood-log h3{font-family:'Playfair Display',serif;font-size:18px;margin-bottom:16px;color:var(--deep)}
+  .mood-entry{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.04)}
+  .mood-entry:last-child{border-bottom:none}
+  .entry-time{font-size:12px;color:var(--muted);min-width:70px}
+  .entry-emoji{font-size:24px}
+  .entry-note{font-size:14px;color:var(--text)}
+
+  /* ── THERAPIST ── */
+  .chat-wrap{height:calc(100vh - 120px);display:flex;flex-direction:column}
+  .chat-header{margin-bottom:20px}
+  .chat-header h2{font-family:'Playfair Display',serif;font-size:26px;color:var(--deep)}
+  .chat-header p{color:var(--muted);font-size:14px}
+  .chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px}
+  .chat-messages::-webkit-scrollbar{width:4px}
+  .chat-messages::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.1);border-radius:2px}
+  .msg{max-width:75%;padding:14px 18px;border-radius:18px;font-size:15px;line-height:1.6;animation:msgIn 0.3s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .msg.ai{background:white;border:1px solid rgba(0,0,0,0.07);color:var(--text);border-bottom-left-radius:4px}
+  .msg.user{background:var(--deep);color:#FAF7F2;border-bottom-right-radius:4px;align-self:flex-end}
+  .msg.ai.typing{color:transparent}
+  .msg.ai.typing::after{content:'● ● ●';color:var(--muted);font-size:12px;letter-spacing:4px;animation:dots 1.2s infinite}
+  @keyframes dots{0%,100%{opacity:0.3}50%{opacity:1}}
+  .chat-input-bar{display:flex;gap:10px;padding-top:16px;border-top:1px solid rgba(0,0,0,0.06)}
+  .chat-input{
+    flex:1;padding:12px 16px;border:1px solid rgba(0,0,0,0.1);border-radius:16px;
+    font-family:'DM Sans',sans-serif;font-size:15px;outline:none;resize:none;
+    background:white;color:var(--text);height:48px;transition:border-color 0.2s
+  }
+  .chat-input:focus{border-color:var(--sage)}
+  .send-btn{
+    width:48px;height:48px;border-radius:14px;background:var(--deep);
+    border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    color:#FAF7F2;font-size:20px;flex-shrink:0;transition:background 0.2s
+  }
+  .send-btn:hover{background:var(--sage)}
+
+  /* ── GAMES ── */
+  .games-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+  .game-card{
+    background:white;border-radius:var(--radius);padding:24px;text-align:center;
+    cursor:pointer;border:2px solid transparent;transition:all 0.25s;
+    box-shadow:0 2px 12px rgba(0,0,0,0.07)
+  }
+  .game-card:hover{border-color:var(--sage);transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,0.1)}
+  .game-card.playing{border-color:#C9A84C;background:rgba(201,168,76,0.04)}
+  .game-emoji{font-size:44px;margin-bottom:12px}
+  .game-name{font-family:'Playfair Display',serif;font-size:18px;color:var(--deep);margin-bottom:4px}
+  .game-desc{font-size:13px;color:var(--muted);line-height:1.5}
+  .game-area{background:white;border-radius:var(--radius);padding:28px;min-height:300px;border:1px solid rgba(0,0,0,0.06)}
+  .game-area h3{font-family:'Playfair Display',serif;font-size:20px;margin-bottom:20px;color:var(--deep);text-align:center}
+
+  .breathe-circle{
+    width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(circle,rgba(122,158,126,0.3),rgba(122,158,126,0.05));
+    border:3px solid var(--sage);margin:0 auto 20px;display:flex;align-items:center;
+    justify-content:center;font-size:15px;color:var(--sage);font-weight:500;
+    transition:transform 4s ease;cursor:pointer
+  }
+  .breathe-circle.inhale{transform:scale(1.6);background:radial-gradient(circle,rgba(122,158,126,0.5),rgba(122,158,126,0.1))}
+  .breathe-circle.exhale{transform:scale(1);background:radial-gradient(circle,rgba(122,158,126,0.15),rgba(122,158,126,0.02))}
+  .breathe-instruction{text-align:center;font-size:16px;color:var(--muted);margin-bottom:16px}
+
+  .bubble-area{position:relative;height:260px;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,#E8F4E8,#F0E8DC)}
+  .bubble{
+    position:absolute;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:20px;cursor:pointer;
+    animation:float linear forwards;border:2px solid rgba(255,255,255,0.6);
+    box-shadow:inset 0 -4px 8px rgba(0,0,0,0.1);
+  }
+  @keyframes float{from{bottom:-80px;opacity:1}to{bottom:110%;opacity:0.8}}
+  .bubble-score{text-align:center;font-size:15px;color:var(--muted);margin-top:12px}
+
+  /* ── MOTIVATION ── */
+  .motiv-section{max-width:680px}
+  .motiv-section h2{font-family:'Playfair Display',serif;font-size:26px;margin-bottom:8px;color:var(--deep)}
+  .affirmation-card{
+    background:linear-gradient(135deg,#1A2B2A,#3D5C4A);border-radius:var(--radius);
+    padding:36px;margin-bottom:20px;text-align:center;cursor:pointer;transition:transform 0.2s
+  }
+  .affirmation-card:hover{transform:scale(1.01)}
+  .affirmation-card p{font-family:'Playfair Display',serif;font-style:italic;font-size:22px;color:#FAF7F2;line-height:1.6;margin-bottom:16px}
+  .affirmation-card span{font-size:12px;color:rgba(250,247,242,0.4);letter-spacing:2px;text-transform:uppercase}
+
+  .habits-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .habit-item{
+    background:white;border-radius:16px;padding:16px 20px;
+    display:flex;align-items:center;gap:14px;cursor:pointer;
+    border:2px solid transparent;transition:all 0.2s;box-shadow:0 2px 8px rgba(0,0,0,0.06)
+  }
+  .habit-item.done{border-color:var(--sage);background:rgba(122,158,126,0.06)}
+  .habit-check{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;font-size:14px}
+  .habit-item.done .habit-check{background:var(--sage);border-color:var(--sage);color:white}
+  .habit-text{font-size:14px;color:var(--text);font-weight:500}
+  .habit-sub{font-size:12px;color:var(--muted)}
+
+  .btn-accent{
+    display:inline-flex;align-items:center;gap:8px;padding:12px 22px;
+    background:var(--deep);color:#FAF7F2;border:none;border-radius:14px;
+    font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;
+    transition:all 0.2s;margin-top:20px
+  }
+  .btn-accent:hover{background:var(--sage)}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+    background:var(--deep);color:#FAF7F2;padding:12px 24px;border-radius:50px;
+    font-size:14px;transition:transform 0.4s;z-index:999;pointer-events:none
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:0.5}50%{transform:scale(1.15);opacity:1}}
+
+  /* ── LANGUAGE SELECTOR ── */
+  .lang-selector{
+    position:fixed;top:14px;right:14px;z-index:200;
+    display:flex;gap:6px;background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.18);
+    border-radius:50px;padding:4px 8px;
+  }
+  .lang-btn{
+    border:none;background:transparent;color:rgba(250,247,242,0.5);
+    font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:50px;
+    letter-spacing:0.5px;transition:all 0.2s;font-family:'DM Sans',sans-serif;
+  }
+  .lang-btn.active{background:rgba(201,168,76,0.3);color:#C9A84C}
+  .lang-selector.in-app{background:rgba(26,43,42,0.1);border-color:rgba(26,43,42,0.1)}
+  .lang-selector.in-app .lang-btn{color:rgba(44,62,53,0.45)}
+  .lang-selector.in-app .lang-btn.active{background:rgba(122,158,126,0.18);color:var(--sage)}
+
+  /* RTL support */
+  body.rtl{direction:rtl}
+  body.rtl .sidebar{order:-1}
+  body.rtl .msg.user{align-self:flex-start}
+  body.rtl .msg.ai{align-self:flex-end}
+  body.rtl .nav-item .nav-tip{left:auto;right:60px}
+
+  /* ── GRATITUDE MODAL ── */
+  .gratitude-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;
+    align-items:center;justify-content:center;
+  }
+  .gratitude-overlay.open{display:flex}
+  .gratitude-box{
+    background:var(--cream);border-radius:24px;padding:36px;width:460px;max-width:90vw;
+    box-shadow:0 24px 60px rgba(0,0,0,0.18);
+  }
+  .gratitude-box h3{font-family:'Playfair Display',serif;font-size:22px;color:var(--deep);margin-bottom:6px}
+  .gratitude-box .grat-sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+  .gratitude-inputs{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+  .gratitude-inp-wrap{display:flex;align-items:center;gap:12px}
+  .gratitude-num{width:28px;height:28px;border-radius:50%;background:var(--deep);color:#C9A84C;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
+  .gratitude-inp{
+    flex:1;padding:10px 14px;border:1px solid rgba(0,0,0,0.12);border-radius:12px;
+    font-family:'DM Sans',sans-serif;font-size:14px;outline:none;background:white;color:var(--text);
+    transition:border-color 0.2s;
+  }
+  .gratitude-inp:focus{border-color:var(--sage)}
+  .gratitude-inp::placeholder{color:rgba(44,62,53,0.3)}
+  .grat-prev{margin-bottom:20px}
+  .grat-prev h4{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+  .grat-entry{background:white;border-radius:12px;padding:12px 16px;margin-bottom:8px;border:1px solid rgba(0,0,0,0.06)}
+  .grat-entry-date{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .grat-entry-items{font-size:13px;color:var(--text);line-height:1.7}
+  .grat-btns{display:flex;gap:10px}
+  .grat-save{flex:1;padding:12px;background:var(--deep);color:#FAF7F2;border:none;border-radius:12px;
+    font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background 0.2s}
+  .grat-save:hover{background:var(--sage)}
+  .grat-cancel{padding:12px 20px;background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.1);
+    border-radius:12px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- Language Selector -->
+<div class="lang-selector" id="langSelector">
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('fr')">FR</button>
+  <button class="lang-btn" onclick="setLang('ar')">ع</button>
+</div>
+
+<!-- Gratitude Modal -->
+<div class="gratitude-overlay" id="gratitudeModal">
+  <div class="gratitude-box">
+    <h3 id="grat-title">🙏 Write 3 Gratitudes</h3>
+    <p class="grat-sub" id="grat-sub">What are you grateful for today? Shifting perspective starts with noticing the good.</p>
+    <div class="gratitude-inputs">
+      <div class="gratitude-inp-wrap"><div class="gratitude-num">1</div><input class="gratitude-inp" id="grat1" type="text" placeholder="I'm grateful for..."></div>
+      <div class="gratitude-inp-wrap"><div class="gratitude-num">2</div><input class="gratitude-inp" id="grat2" type="text" placeholder="I'm grateful for..."></div>
+      <div class="gratitude-inp-wrap"><div class="gratitude-num">3</div><input class="gratitude-inp" id="grat3" type="text" placeholder="I'm grateful for..."></div>
+    </div>
+    <div class="grat-prev" id="gratPrev" style="display:none">
+      <h4 id="grat-prev-title">Previous entries</h4>
+      <div id="gratPrevList"></div>
+    </div>
+    <div class="grat-btns">
+      <button class="grat-save" onclick="saveGratitudes()" id="grat-save-btn">Save Gratitudes ✓</button>
+      <button class="grat-cancel" onclick="closeGratitudeModal()" id="grat-cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN PAGE -->
+<div class="page active" id="loginPage">
+  <canvas id="fantasyCanvas"></canvas>
+
+  <!-- SLEEPY CSS EYES -->
+  <div class="eyes-pair" id="eyesPair">
+    <div class="eye"><div class="iris"></div></div>
+    <div class="eye"><div class="iris"></div></div>
+  </div>
+
+  <div class="login-card" id="loginCard">
+    <div class="login-logo">
+      <h1>Serenity</h1>
+      <p id="login-tagline">Your daily wellness companion</p>
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchAuth('login')" id="tab-signin">Sign In</button>
+      <button class="tab-btn" onclick="switchAuth('register')" id="tab-register">Create Account</button>
+    </div>
+
+    <!-- Login -->
+    <div class="auth-form active" id="loginForm">
+      <div class="inp-wrap"><label>Email</label><input type="email" placeholder="hello@example.com"></div>
+      <div class="inp-wrap"><label>Password</label><input type="password" placeholder="••••••••"></div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="divider">or continue with</div>
+      <button class="btn-google" onclick="doLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="forgot-link" onclick="openChangePass()">Forgot password? Change it here</div>
+    </div>
+
+    <!-- Register -->
+    <div class="auth-form" id="registerForm">
+      <div class="inp-wrap"><label>Full Name</label><input type="text" placeholder="Your name"></div>
+      <div class="inp-wrap"><label>Email</label><input type="email" placeholder="hello@example.com"></div>
+      <div class="inp-wrap"><label>Password</label><input type="password" placeholder="Create a password"></div>
+      <div class="inp-wrap"><label>Confirm Password</label><input type="password" placeholder="Repeat password"></div>
+      <button class="btn-primary" onclick="doLogin()">Create Account</button>
+      <div class="divider">or</div>
+      <button class="btn-google" onclick="doLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Sign up with Google
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="changePassModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeChangePass()">×</button>
+    <h3>Change Password</h3>
+    <p>Enter your email and new password below</p>
+    <div class="inp-wrap"><label>Email Address</label><input type="email" placeholder="your@email.com"></div>
+    <div class="inp-wrap"><label>New Password</label><input type="password" placeholder="New password"></div>
+    <div class="inp-wrap"><label>Confirm New Password</label><input type="password" placeholder="Repeat new password"></div>
+    <button class="btn-primary" onclick="closeChangePass();showToast('✓ Password updated successfully!')">Update Password</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="page" id="appPage">
+  <div class="sidebar">
+    <div class="sidebar-logo">S</div>
+    <button class="nav-item active" onclick="showSection('home')" data-s="home"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/House/3D/house_3d.png" alt="Home" style="width:26px;height:26px;"><span class="nav-tip" id="tip-home">Home</span></button>
+    <button class="nav-item" onclick="showSection('mood')" data-s="mood"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Sun%20behind%20small%20cloud/3D/sun_behind_small_cloud_3d.png" alt="Mood" style="width:26px;height:26px;"><span class="nav-tip" id="tip-mood">Mood</span></button>
+    <button class="nav-item" onclick="showSection('therapist')" data-s="therapist"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Speech%20balloon/3D/speech_balloon_3d.png" alt="Therapist" style="width:26px;height:26px;"><span class="nav-tip" id="tip-therapist">Therapist</span></button>
+    <button class="nav-item" onclick="showSection('games')" data-s="games"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Video%20game/3D/video_game_3d.png" alt="Relax" style="width:26px;height:26px;"><span class="nav-tip" id="tip-games">Relax</span></button>
+    <button class="nav-item" onclick="showSection('motivation')" data-s="motivation"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Glowing%20star/3D/glowing_star_3d.png" alt="Motivate" style="width:26px;height:26px;"><span class="nav-tip" id="tip-motivate">Motivate</span></button>
+    <div class="sidebar-logout" onclick="logout()" title="Sign out"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Door/3D/door_3d.png" style="width:26px;height:26px;" alt="logout"></div>
+  </div>
+
+  <div class="main-content">
+    <!-- HOME -->
+    <div class="section active" id="home" style="background:var(--cream)">
+      <div class="greeting-bar">
+        <div>
+          <h2 id="greetingText">Good morning ✦</h2>
+          <p id="greeting-sub">How are you feeling today?</p>
+        </div>
+        <div class="day-badge" id="dayBadge"></div>
+      </div>
+      <div class="quote-card">
+        <blockquote id="quoteText">"The present moment is the only time over which we have dominion."</blockquote>
+        <cite id="quoteAuthor">— Thich Nhat Hanh</cite>
+      </div>
+      <div class="cards-grid">
+        <div class="widget-card" onclick="showSection('therapist')">
+          <div class="card-icon"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Speech%20balloon/3D/speech_balloon_3d.png" style="width:40px;height:40px;"></div>
+          <div class="card-title" id="card-therapist-title">AI Therapist</div>
+          <div class="card-sub" id="card-therapist-sub">Talk through your feelings with a compassionate listener available 24/7.</div>
+          <div class="card-cta" id="card-therapist-cta">Start a session →</div>
+        </div>
+        <div class="widget-card" onclick="showSection('mood')">
+          <div class="card-icon"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Sun%20behind%20small%20cloud/3D/sun_behind_small_cloud_3d.png" style="width:40px;height:40px;"></div>
+          <div class="card-title" id="card-mood-title">Mood Tracker</div>
+          <div class="card-sub" id="card-mood-sub">Log how you feel and discover patterns in your emotional wellbeing.</div>
+          <div class="card-cta" id="card-mood-cta">Track now →</div>
+        </div>
+        <div class="widget-card" onclick="showSection('games')">
+          <div class="card-icon"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bubbles/3D/bubbles_3d.png" style="width:40px;height:40px;"></div>
+          <div class="card-title" id="card-games-title">Stress Relief Games</div>
+          <div class="card-sub" id="card-games-sub">Guided breathing, bubble pop, and mindful moments to calm your mind.</div>
+          <div class="card-cta" id="card-games-cta">Play →</div>
+        </div>
+        <div class="widget-card" onclick="showSection('motivation')">
+          <div class="card-icon"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Glowing%20star/3D/glowing_star_3d.png" style="width:40px;height:40px;"></div>
+          <div class="card-title" id="card-motiv-title">Daily Motivation</div>
+          <div class="card-sub" id="card-motiv-sub">Affirmations, habits, and inspiration to power your best self each day.</div>
+          <div class="card-cta" id="card-motiv-cta">Inspire me →</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOOD -->
+    <div class="section" id="mood" style="background:var(--cream)">
+      <div class="mood-title" id="mood-title">How are you feeling?</div>
+      <div class="mood-sub" id="mood-sub">Tap your current mood to log it</div>
+      <div class="mood-row" id="moodRow"></div>
+      <div class="mood-log">
+        <h3 id="mood-log-title">Today's Log</h3>
+        <div id="moodLogList"><div style="text-align:center;color:var(--muted);padding:20px;font-size:14px">No moods logged yet. Tap above to start!</div></div>
+      </div>
+    </div>
+
+    <!-- THERAPIST -->
+    <div class="section" id="therapist" style="background:var(--cream)">
+      <div class="chat-wrap">
+        <div class="chat-header">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+            <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1A2B2A,#3D5C4A);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(26,43,42,0.25);flex-shrink:0">
+              <img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Brain/3D/brain_3d.png" style="width:30px;height:30px">
+            </div>
+            <div>
+              <h2 id="chat-safe" style="margin-bottom:2px">Your Safe Space 🌿</h2>
+              <p id="chat-sub-text">I'm here to listen. Share anything — no judgment, just support.</p>
+            </div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg ai">Hello! I'm your wellness companion. How are you feeling today? Take all the time you need — this is your safe space. 🌿</div>
+        </div>
+        <div class="chat-input-bar">
+          <textarea class="chat-input" id="chatInput" placeholder="Share what's on your mind..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+          <button class="send-btn" onclick="sendMsg()" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAMES -->
+    <div class="section" id="games" style="background:var(--cream)">
+      <h2 id="games-title" style="font-family:'Playfair Display',serif;font-size:26px;margin-bottom:8px;color:var(--deep)">Stress Relief</h2>
+      <p id="games-sub" style="color:var(--muted);font-size:14px;margin-bottom:24px">Choose a calming activity</p>
+      <div class="games-grid">
+        <div class="game-card" id="gcBreathe" onclick="selectGame('breathe')">
+          <div class="game-emoji"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Lungs/3D/lungs_3d.png" alt="Breathing" style="width:48px;height:48px;"></div>
+          <div class="game-name" id="game-breathe-name">Box Breathing</div>
+          <div class="game-desc" id="game-breathe-desc">Regulate your nervous system with guided 4-4-4-4 breathing</div>
+        </div>
+        <div class="game-card" id="gcBubble" onclick="selectGame('bubble')">
+          <div class="game-emoji"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bubbles/3D/bubbles_3d.png" alt="Bubble" style="width:48px;height:48px;"></div>
+          <div class="game-name" id="game-bubble-name">Bubble Pop</div>
+          <div class="game-desc" id="game-bubble-desc">Pop rising bubbles to release tension and regain focus</div>
+        </div>
+      </div>
+      <div class="game-area" id="gameArea" style="display:none"></div>
+    </div>
+
+    <!-- MOTIVATION -->
+    <div class="section" id="motivation" style="background:var(--cream)">
+      <div class="motiv-section">
+        <h2 id="motiv-title">Your Daily Power-Up ✨</h2>
+        <p id="motiv-sub-text" style="color:var(--muted);font-size:14px;margin-bottom:28px">Tap the card for a new affirmation. Check off your habits.</p>
+        <div class="affirmation-card" onclick="newAffirmation()">
+          <p id="affirmText">"I am capable of achieving anything I set my mind to. My potential is limitless."</p>
+          <span id="affirmation-tap">tap for new affirmation</span>
+        </div>
+        <h3 id="habits-section-title" style="font-family:'Playfair Display',serif;font-size:20px;margin-bottom:16px;color:var(--deep)">Daily Habits</h3>
+        <div class="habits-grid" id="habitsGrid"></div>
+        <button class="btn-accent" id="reset-habits-btn" onclick="resetHabits()">↺ Reset habits</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="transOverlay"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+// ALL CONSTANTS & STATE — declared first
+// ══════════════════════════════════════
+let currentLang = 'en';
+let chatHistory = [];
+let moodLog = [];
+let habitsDone = new Set();
+let affIdx = 0;
+let toastT, breatheTimer, bubbleTimer;
+let frameId;
+let gratitudeLog = [];
+try { gratitudeLog = JSON.parse(localStorage.getItem('serenity_gratitudes') || '[]'); } catch(e){ gratitudeLog = []; }
+
+const habitEmojisSrc = [
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Droplet/3D/droplet_3d.png',
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Running%20shoe/3D/running_shoe_3d.png',
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Open%20book/3D/open_book_3d.png',
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Lotus/3D/lotus_3d.png',
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Writing%20hand/3D/writing_hand_3d_default.png',
+  'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Sleeping%20face/3D/sleeping_face_3d.png',
+];
+const habitKeys = ['water','movement','reading','meditation','gratitude','sleep'];
+const habits = habitKeys.map((key, i) => ({ key, imgSrc: habitEmojisSrc[i] }));
+
+const SYSTEM_PROMPTS = {
+  en: `You are Serenity, a compassionate AI wellness companion and therapist. You listen deeply, respond with empathy, and help users process their emotions. Ask thoughtful follow-up questions, reflect feelings back, and offer gentle guidance. Keep responses warm, concise (2-4 sentences), and conversational. Never give medical diagnoses. Always validate feelings first. Respond in English.`,
+  fr: `Tu es Serenity, un compagnon de bien-être et thérapeute IA bienveillant. Tu écoutes profondément, réponds avec empathie, et aides les utilisateurs à traiter leurs émotions. Garde les réponses chaleureuses, concises (2-4 phrases). Ne donne jamais de diagnostics médicaux. Réponds en français.`,
+  ar: `أنت Serenity، رفيق عافية وطبيب نفسي ذكاء اصطناعي متعاطف. تستمع بعمق وتجيب بتعاطف. احتفظ بالردود دافئة وموجزة (2-4 جمل). لا تعطِ تشخيصات طبية. أجب باللغة العربية.`
+};
+
+const translations = {
+  en: {
+    app_tagline: 'Your daily wellness companion',
+    sign_in: 'Sign In', create_account: 'Create Account',
+    nav_home: 'Home', nav_mood: 'Mood', nav_therapist: 'Therapist', nav_relax: 'Relax', nav_motivate: 'Motivate',
+    greeting_q: 'How are you feeling today?',
+    card_therapist: 'AI Therapist', card_therapist_sub: 'Talk through your feelings with a compassionate listener available 24/7.', card_therapist_cta: 'Start a session →',
+    card_mood: 'Mood Tracker', card_mood_sub: 'Log how you feel and discover patterns in your emotional wellbeing.', card_mood_cta: 'Track now →',
+    card_games: 'Stress Relief', card_games_sub: 'Guided breathing, bubble pop, and mindful moments to calm your mind.', card_games_cta: 'Play →',
+    card_motiv: 'Daily Motivation', card_motiv_sub: 'Affirmations, habits, and inspiration to power your best self each day.', card_motiv_cta: 'Inspire me →',
+    mood_title: 'How are you feeling?', mood_sub: 'Tap your current mood to log it',
+    mood_log_title: "Today's Log", mood_log_empty: 'No moods logged yet. Tap above to start!',
+    mood_toast: 'Mood logged!',
+    moods: [
+      {l:'Amazing',note:'Feeling amazing today!'},{l:'Happy',note:'In a good mood'},
+      {l:'Okay',note:'Feeling alright'},{l:'Sad',note:'Feeling down'},
+      {l:'Stressed',note:'Feeling overwhelmed'},{l:'Tired',note:'Low on energy'}
+    ],
+    chat_safe: 'Your Safe Space 🌿',
+    chat_sub: "I'm here to listen. Share anything — no judgment, just support.",
+    chat_placeholder: "Share what's on your mind...",
+    chat_welcome: "Hello! I'm your wellness companion. How are you feeling today? Take all the time you need — this is your safe space. 🌿",
+    chat_fallback: "I'm here with you. Sometimes connection takes a moment — please try again.",
+    games_title: 'Stress Relief', games_sub: 'Choose a calming activity',
+    game_breathe: 'Box Breathing', game_breathe_desc: 'Regulate your nervous system with guided 4-4-4-4 breathing',
+    game_bubble: 'Bubble Pop', game_bubble_desc: 'Pop rising bubbles to release tension and regain focus',
+    breathe_h3: 'Box Breathing — 4-4-4-4', breathe_tap: 'Tap to start', breathe_focus: 'Focus on your breath',
+    breathe_hint: 'Breathe in sync with the circle',
+    breathe_phases: ['Inhale','Hold','Exhale','Hold'],
+    bubble_score: 'Bubbles popped: ',
+    motiv_title: 'Your Daily Power-Up ✨',
+    motiv_sub: 'Tap the card for a new affirmation. Check off your habits.',
+    affirmation_tap: 'tap for new affirmation',
+    habits_title: 'Daily Habits', reset_habits: '↺ Reset habits',
+    habit_done_toast: 'Habit completed! 🎉', habit_reset_toast: 'Habits reset ↺',
+    habits: [
+      {title:'Drink 8 glasses of water',sub:'Hydration goal'},
+      {title:'30 min movement',sub:'Walk, run, or stretch'},
+      {title:'Read for 20 minutes',sub:'Mind nourishment'},
+      {title:'5-min meditation',sub:'Inner calm'},
+      {title:'Write 3 gratitudes',sub:'Shift perspective'},
+      {title:'Sleep by 10 PM',sub:'Rest & recover'},
+    ],
+    affirmations: [
+      '"I am capable of achieving anything I set my mind to. My potential is limitless."',
+      '"I choose to focus on what I can control and release what I cannot."',
+      '"I am worthy of love, success, and happiness — exactly as I am."',
+      '"Every challenge I face is an opportunity to grow stronger and wiser."',
+      '"I trust myself. I believe in myself. I am enough."',
+      '"Today I choose joy, gratitude, and forward movement."',
+      '"I am resilient. I rise every time life tries to knock me down."',
+      '"My best is always enough. I grow better with each passing day."',
+    ],
+    grat_title: '🙏 Write 3 Gratitudes',
+    grat_sub: 'What are you grateful for today? Shifting perspective starts with noticing the good.',
+    grat_placeholder: "I'm grateful for...",
+    grat_prev_title: 'Previous entries',
+    grat_save: 'Save ✓', grat_cancel: 'Cancel',
+    grat_saved: '🙏 Gratitudes saved!', grat_empty: 'Write at least one gratitude!',
+  },
+  fr: {
+    app_tagline: 'Votre compagnon bien-être quotidien',
+    sign_in: 'Se connecter', create_account: 'Créer un compte',
+    nav_home: 'Accueil', nav_mood: 'Humeur', nav_therapist: 'Thérapeute', nav_relax: 'Détente', nav_motivate: 'Motivation',
+    greeting_q: "Comment vous sentez-vous aujourd'hui ?",
+    card_therapist: 'IA Thérapeute', card_therapist_sub: 'Partagez vos sentiments avec un écoutant bienveillant disponible 24h/24.', card_therapist_cta: 'Commencer →',
+    card_mood: "Suivi d'humeur", card_mood_sub: 'Enregistrez votre humeur et découvrez des patterns émotionnels.', card_mood_cta: 'Suivre →',
+    card_games: 'Jeux anti-stress', card_games_sub: 'Respiration guidée, bulles, moments de pleine conscience.', card_games_cta: 'Jouer →',
+    card_motiv: 'Motivation quotidienne', card_motiv_sub: 'Affirmations, habitudes et inspiration pour votre meilleur vous.', card_motiv_cta: "M'inspirer →",
+    mood_title: 'Comment vous sentez-vous ?', mood_sub: "Touchez votre humeur pour l'enregistrer",
+    mood_log_title: 'Journal du jour', mood_log_empty: 'Aucune humeur enregistrée. Touchez ci-dessus !',
+    mood_toast: 'Humeur enregistrée !',
+    moods: [
+      {l:'Excellent',note:'Je me sens excellent !'},{l:'Heureux',note:'De bonne humeur'},
+      {l:'Correct',note:'Ça va'},{l:'Triste',note:'Je me sens triste'},
+      {l:'Stressé',note:'Je me sens dépassé'},{l:'Fatigué',note:"Manque d'énergie"}
+    ],
+    chat_safe: 'Votre espace sûr 🌿',
+    chat_sub: "Je suis là pour écouter. Partagez tout — sans jugement, juste du soutien.",
+    chat_placeholder: "Partagez ce qui vous préoccupe...",
+    chat_welcome: "Bonjour ! Je suis votre compagnon bien-être. Comment vous sentez-vous aujourd'hui ? Prenez tout votre temps — c'est votre espace sûr. 🌿",
+    chat_fallback: "Je suis là avec vous. La connexion prend parfois un moment — réessayez.",
+    games_title: 'Détente', games_sub: 'Choisissez une activité apaisante',
+    game_breathe: 'Respiration carrée', game_breathe_desc: 'Réglez votre système nerveux avec la respiration 4-4-4-4',
+    game_bubble: 'Éclater des bulles', game_bubble_desc: 'Éclatez des bulles pour libérer la tension',
+    breathe_h3: 'Respiration carrée — 4-4-4-4', breathe_tap: 'Appuyez pour commencer', breathe_focus: 'Concentrez-vous sur votre souffle',
+    breathe_hint: 'Respirez en sync avec le cercle',
+    breathe_phases: ['Inspirez','Retenez','Expirez','Retenez'],
+    bubble_score: 'Bulles éclatées : ',
+    motiv_title: 'Votre boost quotidien ✨',
+    motiv_sub: 'Touchez la carte pour une nouvelle affirmation. Cochez vos habitudes.',
+    affirmation_tap: 'touchez pour une nouvelle affirmation',
+    habits_title: 'Habitudes quotidiennes', reset_habits: '↺ Réinitialiser',
+    habit_done_toast: 'Habitude accomplie ! 🎉', habit_reset_toast: 'Habitudes réinitialisées ↺',
+    habits: [
+      {title:"Boire 8 verres d'eau",sub:'Objectif hydratation'},
+      {title:"30 min d'activité",sub:'Marche, course ou étirements'},
+      {title:'Lire 20 minutes',sub:"Nourriture de l'esprit"},
+      {title:'5 min de méditation',sub:'Calme intérieur'},
+      {title:'Écrire 3 gratitudes',sub:'Changer de perspective'},
+      {title:'Se coucher à 22h',sub:'Repos & récupération'},
+    ],
+    affirmations: [
+      '"Je suis capable d\'atteindre tout ce que je me fixe. Mon potentiel est illimité."',
+      '"Je choisis de me concentrer sur ce que je peux contrôler."',
+      '"Je mérite l\'amour, le succès et le bonheur — exactement tel que je suis."',
+      '"Chaque défi est une opportunité de grandir et de devenir plus sage."',
+      '"Je me fais confiance. Je crois en moi. Je suis assez."',
+      '"Aujourd\'hui je choisis la joie, la gratitude et l\'avancement."',
+      '"Je suis résilient. Je me relève chaque fois que la vie me fait tomber."',
+      '"Mon mieux est toujours suffisant. Je m\'améliore chaque jour."',
+    ],
+    grat_title: '🙏 Écrire 3 gratitudes',
+    grat_sub: 'Pour quoi êtes-vous reconnaissant aujourd\'hui ?',
+    grat_placeholder: "Je suis reconnaissant pour...",
+    grat_prev_title: 'Entrées précédentes',
+    grat_save: 'Enregistrer ✓', grat_cancel: 'Annuler',
+    grat_saved: '🙏 Gratitudes enregistrées !', grat_empty: 'Écrivez au moins une gratitude !',
+  },
+  ar: {
+    app_tagline: 'رفيقك اليومي للعافية',
+    sign_in: 'تسجيل الدخول', create_account: 'إنشاء حساب',
+    nav_home: 'الرئيسية', nav_mood: 'المزاج', nav_therapist: 'المعالج', nav_relax: 'الاسترخاء', nav_motivate: 'التحفيز',
+    greeting_q: 'كيف تشعر اليوم؟',
+    card_therapist: 'المعالج الذكي', card_therapist_sub: 'تحدث عن مشاعرك مع مستمع رحيم متاح على مدار الساعة.', card_therapist_cta: 'ابدأ جلسة →',
+    card_mood: 'تتبع المزاج', card_mood_sub: 'سجّل مشاعرك واكتشف أنماط صحتك العاطفية.', card_mood_cta: 'تتبع الآن →',
+    card_games: 'تخفيف التوتر', card_games_sub: 'تنفس موجه وفقاعات ولحظات ذهنية لتهدئة عقلك.', card_games_cta: 'العب →',
+    card_motiv: 'الدافع اليومي', card_motiv_sub: 'تأكيدات وعادات وإلهام لأفضل نسخة منك كل يوم.', card_motiv_cta: 'ألهمني →',
+    mood_title: 'كيف تشعر؟', mood_sub: 'اضغط على مزاجك الحالي لتسجيله',
+    mood_log_title: 'سجل اليوم', mood_log_empty: 'لم يتم تسجيل أي مزاج بعد. اضغط أعلاه للبدء!',
+    mood_toast: 'تم تسجيل المزاج!',
+    moods: [
+      {l:'رائع',note:'أشعر بشكل رائع!'},{l:'سعيد',note:'مزاجي جيد'},
+      {l:'عادي',note:'الأمور بخير'},{l:'حزين',note:'أشعر بالحزن'},
+      {l:'متوتر',note:'أشعر بالإرهاق'},{l:'متعب',note:'طاقتي منخفضة'}
+    ],
+    chat_safe: 'مساحتك الآمنة 🌿',
+    chat_sub: "أنا هنا للاستماع. شارك أي شيء — بلا حكم، فقط دعم.",
+    chat_placeholder: "شارك ما يدور في ذهنك...",
+    chat_welcome: "مرحباً! أنا رفيقك للعافية. كيف تشعر اليوم؟ خذ وقتك — هذه مساحتك الآمنة. 🌿",
+    chat_fallback: "أنا هنا معك. أحياناً يستغرق الاتصال لحظة — حاول مجدداً.",
+    games_title: 'تخفيف التوتر', games_sub: 'اختر نشاطاً مريحاً',
+    game_breathe: 'التنفس المربع', game_breathe_desc: 'نظّم جهازك العصبي بالتنفس الموجه 4-4-4-4',
+    game_bubble: 'فرقعة الفقاعات', game_bubble_desc: 'فرقع الفقاعات لتحرير التوتر واستعادة التركيز',
+    breathe_h3: 'التنفس المربع — 4-4-4-4', breathe_tap: 'اضغط للبدء', breathe_focus: 'ركّز على تنفسك',
+    breathe_hint: 'تنفّس بالتزامن مع الدائرة',
+    breathe_phases: ['شهيق','توقف','زفير','توقف'],
+    bubble_score: 'فقاعات مفرقعة: ',
+    motiv_title: 'شحنتك اليومية ✨',
+    motiv_sub: 'اضغط على البطاقة لتأكيد جديد. ضع علامة على عاداتك.',
+    affirmation_tap: 'اضغط لتأكيد جديد',
+    habits_title: 'العادات اليومية', reset_habits: '↺ إعادة تعيين',
+    habit_done_toast: 'أحسنت! 🎉', habit_reset_toast: 'تم إعادة التعيين ↺',
+    habits: [
+      {title:'شرب 8 أكواب ماء',sub:'هدف الترطيب'},
+      {title:'30 دقيقة نشاط',sub:'مشي أو جري أو تمدد'},
+      {title:'قراءة 20 دقيقة',sub:'غذاء العقل'},
+      {title:'5 دقائق تأمل',sub:'هدوء داخلي'},
+      {title:'كتابة 3 امتنانات',sub:'تغيير المنظور'},
+      {title:'النوم قبل 10 مساءً',sub:'راحة واستشفاء'},
+    ],
+    affirmations: [
+      '"أنا قادر على تحقيق أي شيء أضعه في ذهني. إمكانياتي لا حدود لها."',
+      '"أختار التركيز على ما يمكنني التحكم فيه."',
+      '"أستحق الحب والنجاح والسعادة — تماماً كما أنا."',
+      '"كل تحدٍّ يمنحني فرصة لأنمو وأصبح أحكم."',
+      '"أثق بنفسي. أؤمن بنفسي. أنا كافٍ."',
+      '"اليوم أختار الفرح والامتنان والمضي قدماً."',
+      '"أنا مرن. أنهض في كل مرة تحاول الحياة إسقاطي."',
+      '"أفضل ما لديّ دائماً يكفي. أتحسن مع كل يوم يمر."',
+    ],
+    grat_title: '🙏 اكتب 3 امتنانات',
+    grat_sub: 'على ماذا تشعر بالامتنان اليوم؟',
+    grat_placeholder: "أنا ممتن لـ...",
+    grat_prev_title: 'الإدخالات السابقة',
+    grat_save: 'حفظ ✓', grat_cancel: 'إلغاء',
+    grat_saved: '🙏 تم حفظ الامتنانات!', grat_empty: 'اكتب امتناناً واحداً على الأقل!',
+  }
+};
+
+function T(key) {
+  return (translations[currentLang] || translations.en)[key] ?? translations.en[key] ?? key;
+}
+
+// ══════════════════════════════════════
+// CANVAS BACKGROUND
+// ══════════════════════════════════════
+const canvas = document.getElementById('fantasyCanvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const mists = Array.from({length:60},()=>({
+  x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+  r:80+Math.random()*180, vx:(Math.random()-0.5)*0.18, vy:(Math.random()-0.5)*0.12,
+  a:Math.random()*0.07+0.02, hue:Math.random()>0.6?140:(Math.random()>0.5?45:200)
+}));
+const stars = Array.from({length:200},()=>({
+  x:Math.random()*1920, y:Math.random()*1080, r:Math.random()*1.2+0.2,
+  a:Math.random(), da:(Math.random()-0.5)*0.008
+}));
+const flies = Array.from({length:28},()=>({
+  x:Math.random()*1920, y:Math.random()*1080,
+  vx:(Math.random()-0.5)*0.6, vy:(Math.random()-0.5)*0.6,
+  a:0, da:Math.random()*0.04+0.01, life:Math.random()*Math.PI*2
+}));
+
+function drawFantasy(){
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const bgGrad=ctx.createRadialGradient(W*0.5,H*0.4,0,W*0.5,H*0.5,W*0.8);
+  bgGrad.addColorStop(0,'#0d1f18'); bgGrad.addColorStop(0.4,'#070f0c');
+  bgGrad.addColorStop(0.7,'#050a08'); bgGrad.addColorStop(1,'#010302');
+  ctx.fillStyle=bgGrad; ctx.fillRect(0,0,W,H);
+  const moonGrad=ctx.createRadialGradient(W*0.82,H*0.12,0,W*0.82,H*0.12,260);
+  moonGrad.addColorStop(0,'rgba(210,185,120,0.12)'); moonGrad.addColorStop(0.4,'rgba(180,150,80,0.05)'); moonGrad.addColorStop(1,'transparent');
+  ctx.fillStyle=moonGrad; ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ s.a+=s.da; if(s.a>1||s.a<0)s.da*=-1; ctx.beginPath(); ctx.arc(s.x%W,s.y%H,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(220,210,190,${s.a*0.9})`; ctx.fill(); });
+  mists.forEach(m=>{ m.x+=m.vx; m.y+=m.vy; if(m.x<-m.r)m.x=W+m.r; if(m.x>W+m.r)m.x=-m.r; if(m.y<-m.r)m.y=H+m.r; if(m.y>H+m.r)m.y=-m.r; const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r); g.addColorStop(0,`hsla(${m.hue},30%,18%,${m.a})`); g.addColorStop(1,'transparent'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2); ctx.fill(); });
+  flies.forEach(f=>{ f.life+=f.da; f.x+=f.vx+Math.sin(f.life*0.7)*0.3; f.y+=f.vy+Math.cos(f.life*0.5)*0.3; if(f.x<0)f.x=W; if(f.x>W)f.x=0; if(f.y<0)f.y=H; if(f.y>H)f.y=0; const alpha=(Math.sin(f.life)+1)*0.5*0.75; const fg=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,8); fg.addColorStop(0,`rgba(160,220,140,${alpha})`); fg.addColorStop(1,'transparent'); ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(f.x,f.y,8,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(f.x,f.y,1.5,0,Math.PI*2); ctx.fillStyle=`rgba(200,255,180,${alpha})`; ctx.fill(); });
+  frameId=requestAnimationFrame(drawFantasy);
+}
+drawFantasy();
+
+// ══════════════════════════════════════
+// EYE TRACKING — iris follows mouse
+// ══════════════════════════════════════
+document.addEventListener('mousemove', e => {
+  const eyes = document.querySelectorAll('#loginPage .eye');
+  eyes.forEach(eye => {
+    const rect = eye.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = e.clientX - cx;
+    const dy = e.clientY - cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const maxMove = 18;
+    const ratio = Math.min(maxMove, dist) / Math.max(dist, 1);
+    const ox = dx * ratio * 0.5;
+    const oy = dy * ratio * 0.35;
+    const iris = eye.querySelector('.iris');
+    if (iris) iris.style.transform = `translate(${ox}px, ${oy}px)`;
+  });
+});
+
+// Blink animation
+function blinkEyes(){
+  const eyes = document.querySelectorAll('#loginPage .eye');
+  eyes.forEach(eye => {
+    eye.style.transition = 'transform 0.06s ease-in';
+    eye.style.transform = 'scaleY(0.08)';
+    setTimeout(()=>{ eye.style.transition='transform 0.12s ease-out'; eye.style.transform='scaleY(1)'; }, 100);
+  });
+  setTimeout(blinkEyes, 3000 + Math.random()*3000);
+}
+blinkEyes();
+
+// ══════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════
+function switchAuth(tab){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',(tab==='login'&&i===0)||(tab==='register'&&i===1)));
+  document.getElementById('loginForm').classList.toggle('active',tab==='login');
+  document.getElementById('registerForm').classList.toggle('active',tab==='register');
+}
+
+function doLogin(){
+  // Validate: require email + password fields to be filled
+  const activeForm = document.querySelector('.auth-form.active');
+  const inputs = activeForm.querySelectorAll('input');
+  let valid = true;
+  inputs.forEach(inp => {
+    if(!inp.value.trim()){ inp.style.borderColor='rgba(232,100,80,0.7)'; valid=false; }
+    else inp.style.borderColor='';
+  });
+  if(!valid){ showToast('⚠️ Please fill in all fields'); return; }
+
+  const overlay = document.getElementById('transOverlay');
+  const lp = document.getElementById('loginPage');
+  cancelAnimationFrame(frameId);
+
+  // Eyes close on login
+  document.querySelectorAll('#loginPage .eye').forEach(eye=>{
+    eye.style.transition='transform 0.4s ease-in';
+    eye.style.transform='scaleY(0.05)';
+  });
+
+  setTimeout(()=>{ overlay.classList.add('flash'); }, 350);
+  setTimeout(()=>{
+    lp.classList.remove('active');
+    lp.style.display='none';
+    const app=document.getElementById('appPage');
+    app.style.display='flex';
+    app.style.opacity='0';
+    app.style.transform='scale(0.97)';
+    app.classList.add('active');
+    document.getElementById('langSelector').classList.add('in-app');
+  }, 750);
+  setTimeout(()=>{
+    overlay.style.transition='opacity 1s ease';
+    overlay.classList.remove('flash');
+    const app=document.getElementById('appPage');
+    app.style.transition='opacity 0.9s ease, transform 0.9s ease';
+    app.style.opacity='1';
+    app.style.transform='scale(1)';
+  }, 800);
+}
+
+function logout(){
+  document.getElementById('appPage').style.display='none';
+  document.getElementById('appPage').classList.remove('active');
+  const lp=document.getElementById('loginPage');
+  lp.style.display='flex';
+  lp.style.opacity='0';
+  lp.classList.add('active');
+  // Reset eyes
+  document.querySelectorAll('#loginPage .eye').forEach(eye=>{
+    eye.style.transform='scaleY(1)';
+  });
+  drawFantasy();
+  setTimeout(()=>lp.style.opacity='1',50);
+}
+
+function openChangePass(){ document.getElementById('changePassModal').classList.add('open'); }
+function closeChangePass(){ document.getElementById('changePassModal').classList.remove('open'); }
+
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const navEl = document.querySelector(`[data-s="${id}"]`);
+  if(navEl) navEl.classList.add('active');
+}
+
+// ══════════════════════════════════════
+// GREETING & QUOTES
+// ══════════════════════════════════════
+const hr=new Date().getHours();
+document.getElementById('greetingText').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+' ✦';
+const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const now=new Date();
+document.getElementById('dayBadge').textContent=`${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+const quotes=[
+  {q:'"The present moment is the only time over which we have dominion."',a:'— Thich Nhat Hanh'},
+  {q:"\"You don't have to control your thoughts. You just have to stop letting them control you.\"",a:'— Dan Millman'},
+  {q:'"The mind is everything. What you think, you become."',a:'— Buddha'},
+  {q:'"Almost everything will work again if you unplug it for a few minutes."',a:'— Anne Lamott'},
+  {q:'"Feelings are just visitors. Let them come and go."',a:'— Mooji'},
+];
+const qq=quotes[Math.floor(Math.random()*quotes.length)];
+document.getElementById('quoteText').textContent=qq.q;
+document.getElementById('quoteAuthor').textContent=qq.a;
+
+// ══════════════════════════════════════
+// MOOD
+// ══════════════════════════════════════
+function renderMoods(){
+  const L=translations[currentLang]||translations.en;
+  const moodEmojis=['😁','😊','😐','😔','😤','😴'];
+  const moodRow=document.getElementById('moodRow');
+  if(!moodRow)return;
+  moodRow.innerHTML='';
+  L.moods.forEach((m,i)=>{
+    const b=document.createElement('div');
+    b.className='mood-btn';
+    b.innerHTML=`<div class="mood-emoji">${moodEmojis[i]}</div><div class="mood-label">${m.l}</div>`;
+    b.onclick=()=>logMood({...m,e:moodEmojis[i]},b);
+    moodRow.appendChild(b);
+  });
+  const c=document.getElementById('moodLogList');
+  if(c&&moodLog.length===0) c.innerHTML=`<div style="text-align:center;color:var(--muted);padding:20px;font-size:14px">${T('mood_log_empty')}</div>`;
+}
+
+function logMood(m,btn){
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  moodLog.unshift({...m,time:t});
+  const c=document.getElementById('moodLogList');
+  c.innerHTML=moodLog.map(e=>`<div class="mood-entry"><div class="entry-time">${e.time}</div><div class="entry-emoji">${e.e}</div><div class="entry-note">${e.note}</div></div>`).join('');
+  showToast(`${m.e} ${T('mood_toast')}`);
+}
+
+// ══════════════════════════════════════
+// THERAPIST — Anthropic API
+// ══════════════════════════════════════
+async function sendMsg(){
+  const inp=document.getElementById('chatInput');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  const msgs=document.getElementById('chatMessages');
+
+  const uMsg=document.createElement('div');
+  uMsg.className='msg user';
+  uMsg.textContent=txt;
+  msgs.appendChild(uMsg);
+  inp.value='';
+  msgs.scrollTop=msgs.scrollHeight;
+
+  chatHistory.push({role:'user',content:txt});
+
+  const typing=document.createElement('div');
+  typing.className='msg ai typing';
+  msgs.appendChild(typing);
+  msgs.scrollTop=msgs.scrollHeight;
+
+  try {
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:SYSTEM_PROMPTS[currentLang]||SYSTEM_PROMPTS.en,
+        messages:chatHistory
+      })
+    });
+    const data=await response.json();
+    const aiText=data.content?.[0]?.text||T('chat_fallback');
+    chatHistory.push({role:'assistant',content:aiText});
+    typing.remove();
+    const ai=document.createElement('div');
+    ai.className='msg ai';
+    ai.textContent=aiText;
+    msgs.appendChild(ai);
+    msgs.scrollTop=msgs.scrollHeight;
+  } catch(err){
+    typing.remove();
+    const ai=document.createElement('div');
+    ai.className='msg ai';
+    ai.textContent=T('chat_fallback');
+    msgs.appendChild(ai);
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+}
+
+// ══════════════════════════════════════
+// GAMES
+// ══════════════════════════════════════
+function selectGame(g){
+  document.querySelectorAll('.game-card').forEach(c=>c.classList.remove('playing'));
+  const ga=document.getElementById('gameArea');
+  ga.style.display='block';
+  clearInterval(bubbleTimer); clearTimeout(breatheTimer);
+
+  if(g==='breathe'){
+    document.getElementById('gcBreathe').classList.add('playing');
+    const phases=T('breathe_phases');
+    const dur=[4000,4000,4000,4000];
+    let ph=0;
+    ga.innerHTML=`<h3>${T('breathe_h3')}</h3><div class="breathe-circle" id="bCircle">${T('breathe_tap')}</div><div class="breathe-instruction" id="bInstr">${T('breathe_focus')}</div><p style="text-align:center;color:var(--muted);font-size:13px;margin-top:8px">${T('breathe_hint')}</p>`;
+    const c=document.getElementById('bCircle');
+    const ins=document.getElementById('bInstr');
+    function step(){ const p=ph%4; ins.textContent=`${phases[p]} (${dur[p]/1000}s)`; c.className='breathe-circle '+(p===0?'inhale':p===2?'exhale':''); ph++; breatheTimer=setTimeout(step,dur[p]); }
+    c.onclick=step;
+  }
+
+  if(g==='bubble'){
+    document.getElementById('gcBubble').classList.add('playing');
+    let score=0;
+    ga.innerHTML=`<h3>${T('game_bubble')} 🫧</h3><div class="bubble-area" id="bubbleArea"></div><div class="bubble-score" id="bscore">${T('bubble_score')}0</div>`;
+    const cols=['rgba(122,158,126,0.6)','rgba(201,168,76,0.6)','rgba(232,196,184,0.7)','rgba(176,196,222,0.6)'];
+    const emojis=['✨','💫','🌸','⭐','🌿','🫧','💚'];
+    function spawn(){
+      const area=document.getElementById('bubbleArea');
+      if(!area)return;
+      const size=50+Math.random()*50;
+      const b=document.createElement('div');
+      b.className='bubble';
+      b.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*80}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${4+Math.random()*4}s`;
+      b.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      b.onclick=()=>{ b.style.transform='scale(1.5)';b.style.opacity='0';b.style.transition='all 0.2s'; score++; document.getElementById('bscore').textContent=`${T('bubble_score')}${score}`; setTimeout(()=>b.remove(),200); };
+      area.appendChild(b);
+      setTimeout(()=>b.remove(),8000);
+    }
+    spawn(); bubbleTimer=setInterval(spawn,1400);
+  }
+}
+
+// ══════════════════════════════════════
+// MOTIVATION & HABITS
+// ══════════════════════════════════════
+function newAffirmation(){
+  const L=translations[currentLang]||translations.en;
+  affIdx=(affIdx+1)%L.affirmations.length;
+  const el=document.getElementById('affirmText');
+  el.style.transition='opacity 0.3s'; el.style.opacity='0';
+  setTimeout(()=>{ el.textContent=L.affirmations[affIdx]; el.style.opacity='1'; },300);
+}
+
+function renderHabits(){
+  const L=translations[currentLang]||translations.en;
+  const grid=document.getElementById('habitsGrid');
+  if(!grid)return;
+  grid.innerHTML=habits.map((h,i)=>{
+    const hData=L.habits[i]||{title:h.key,sub:''};
+    const isGrat=h.key==='gratitude';
+    const clickFn=isGrat&&!habitsDone.has(i)?'openGratitudeModal()':'toggleHabit('+i+')';
+    return `<div class="habit-item${habitsDone.has(i)?' done':''}" onclick="${clickFn}">
+      <div class="habit-check">${habitsDone.has(i)?'✓':''}</div>
+      <div>
+        <div class="habit-text"><img src="${h.imgSrc}" style="width:24px;height:24px;vertical-align:middle;margin-right:6px;">${hData.title}</div>
+        <div class="habit-sub">${hData.sub}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleHabit(i){
+  if(habitsDone.has(i)) habitsDone.delete(i); else habitsDone.add(i);
+  renderHabits();
+  if(habitsDone.has(i)) showToast(T('habit_done_toast'));
+}
+
+function resetHabits(){
+  habitsDone.clear();
+  renderHabits();
+  showToast(T('habit_reset_toast'));
+}
+
+// ══════════════════════════════════════
+// GRATITUDE JOURNAL
+// ══════════════════════════════════════
+function openGratitudeModal(){
+  document.getElementById('grat1').value='';
+  document.getElementById('grat2').value='';
+  document.getElementById('grat3').value='';
+  renderGratPrev();
+  document.getElementById('gratitudeModal').classList.add('open');
+  setTimeout(()=>document.getElementById('grat1').focus(),100);
+}
+function closeGratitudeModal(){ document.getElementById('gratitudeModal').classList.remove('open'); }
+
+function saveGratitudes(){
+  const g1=document.getElementById('grat1').value.trim();
+  const g2=document.getElementById('grat2').value.trim();
+  const g3=document.getElementById('grat3').value.trim();
+  if(!g1&&!g2&&!g3){ showToast(T('grat_empty')); return; }
+  const items=[g1,g2,g3].filter(Boolean);
+  const entry={ date:new Date().toLocaleDateString(currentLang==='ar'?'ar-DZ':currentLang==='fr'?'fr-FR':'en-US',{weekday:'short',month:'short',day:'numeric'}), items };
+  gratitudeLog.unshift(entry);
+  if(gratitudeLog.length>10) gratitudeLog=gratitudeLog.slice(0,10);
+  try{ localStorage.setItem('serenity_gratitudes',JSON.stringify(gratitudeLog)); }catch(e){}
+  closeGratitudeModal();
+  showToast(T('grat_saved'));
+  const gratIdx=habits.findIndex(h=>h.key==='gratitude');
+  if(gratIdx>-1&&!habitsDone.has(gratIdx)){ habitsDone.add(gratIdx); renderHabits(); }
+}
+
+function renderGratPrev(){
+  const prev=document.getElementById('gratPrev');
+  const list=document.getElementById('gratPrevList');
+  if(gratitudeLog.length===0){ prev.style.display='none'; return; }
+  prev.style.display='block';
+  list.innerHTML=gratitudeLog.slice(0,3).map(e=>`<div class="grat-entry"><div class="grat-entry-date">${e.date}</div><div class="grat-entry-items">${e.items.map((item,i)=>`${i+1}. ${item}`).join('<br>')}</div></div>`).join('');
+}
+
+// ══════════════════════════════════════
+// LANGUAGE / i18n
+// ══════════════════════════════════════
+function setLang(lang){
+  currentLang=lang;
+  document.querySelectorAll('.lang-btn').forEach((b,i)=>b.classList.toggle('active',['en','fr','ar'][i]===lang));
+  const isRtl=lang==='ar';
+  document.body.classList.toggle('rtl',isRtl);
+  document.documentElement.setAttribute('dir',isRtl?'rtl':'ltr');
+  applyTranslations();
+  chatHistory=[];
+}
+
+function applyTranslations(){
+  const L=translations[currentLang]||translations.en;
+  safeSet('login-tagline',L.app_tagline);
+  safeSet('tab-signin',L.sign_in); safeSet('tab-register',L.create_account);
+  safeSet('tip-home',L.nav_home); safeSet('tip-mood',L.nav_mood);
+  safeSet('tip-therapist',L.nav_therapist); safeSet('tip-games',L.nav_relax);
+  safeSet('tip-motivate',L.nav_motivate);
+  safeSet('greeting-sub',L.greeting_q);
+  safeSet('card-therapist-title',L.card_therapist); safeSet('card-therapist-sub',L.card_therapist_sub); safeSet('card-therapist-cta',L.card_therapist_cta);
+  safeSet('card-mood-title',L.card_mood); safeSet('card-mood-sub',L.card_mood_sub); safeSet('card-mood-cta',L.card_mood_cta);
+  safeSet('card-games-title',L.card_games); safeSet('card-games-sub',L.card_games_sub); safeSet('card-games-cta',L.card_games_cta);
+  safeSet('card-motiv-title',L.card_motiv); safeSet('card-motiv-sub',L.card_motiv_sub); safeSet('card-motiv-cta',L.card_motiv_cta);
+  safeSet('mood-title',L.mood_title); safeSet('mood-sub',L.mood_sub);
+  safeSet('mood-log-title',L.mood_log_title);
+  safeSet('chat-safe',L.chat_safe); safeSet('chat-sub-text',L.chat_sub);
+  safeSetAttr('chatInput','placeholder',L.chat_placeholder);
+  const chatMsgs=document.getElementById('chatMessages');
+  if(chatMsgs&&chatMsgs.children.length===1) chatMsgs.children[0].textContent=L.chat_welcome;
+  safeSet('games-title',L.games_title); safeSet('games-sub',L.games_sub);
+  safeSet('game-breathe-name',L.game_breathe); safeSet('game-breathe-desc',L.game_breathe_desc);
+  safeSet('game-bubble-name',L.game_bubble); safeSet('game-bubble-desc',L.game_bubble_desc);
+  safeSet('motiv-title',L.motiv_title); safeSet('motiv-sub-text',L.motiv_sub);
+  safeSet('affirmation-tap',L.affirmation_tap);
+  safeSet('habits-section-title',L.habits_title);
+  safeSet('reset-habits-btn',L.reset_habits);
+  safeSet('grat-title',L.grat_title); safeSet('grat-sub',L.grat_sub);
+  safeSet('grat-prev-title',L.grat_prev_title);
+  safeSet('grat-save-btn',L.grat_save); safeSet('grat-cancel-btn',L.grat_cancel);
+  document.querySelectorAll('.gratitude-inp').forEach(inp=>inp.placeholder=L.grat_placeholder);
+  renderMoods();
+  renderHabits();
+  affIdx=Math.floor(Math.random()*L.affirmations.length);
+  const affEl=document.getElementById('affirmText');
+  if(affEl) affEl.textContent=L.affirmations[affIdx];
+}
+
+function safeSet(id,val){ const el=document.getElementById(id); if(el&&val!==undefined) el.textContent=val; }
+function safeSetAttr(id,attr,val){ const el=document.getElementById(id); if(el&&val) el.setAttribute(attr,val); }
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+applyTranslations();
+</script>
